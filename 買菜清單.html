@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>買菜清單</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;400;500;600&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #faf8f4;
+  --paper: #ffffff;
+  --ink: #1a1a18;
+  --ink-light: #6b6b5e;
+  --ink-faint: #c8c4b8;
+  --accent: #c85a2a;
+  --accent-light: #f5ede7;
+  --green: #3a7d44;
+  --green-light: #e8f4ea;
+  --blue: #2a6496;
+  --blue-light: #e8f0f8;
+  --border: #e2ddd4;
+  --shadow: 0 2px 16px rgba(26,26,24,0.07);
+  --shadow-hover: 0 4px 24px rgba(26,26,24,0.13);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Noto Serif TC', serif; background: var(--bg); color: var(--ink); min-height: 100vh; }
+
+/* ── Header ── */
+.app-header {
+  background: var(--ink); color: var(--bg);
+  padding: 0 1.5rem;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 54px; position: sticky; top: 0; z-index: 200;
+}
+.app-title { font-size: 0.95rem; font-weight: 500; letter-spacing: 0.12em; }
+.tab-bar { display: flex; }
+.tab-btn {
+  background: none; border: none; color: rgba(250,248,244,0.5);
+  font-family: 'Noto Serif TC', serif; font-size: 0.8rem;
+  padding: 0 1rem; height: 54px; cursor: pointer; letter-spacing: 0.06em;
+  border-bottom: 2px solid transparent; transition: all 0.2s; white-space: nowrap;
+}
+.tab-btn.active { color: var(--bg); border-bottom-color: var(--accent); }
+.tab-btn:hover:not(.active) { color: rgba(250,248,244,0.8); }
+
+/* ── Pages ── */
+.page { display: none; padding: 1.5rem; max-width: 700px; margin: 0 auto; }
+.page.active { display: block; }
+
+/* ── Cards / Inputs ── */
+.input-card {
+  background: var(--paper); border: 1px solid var(--border);
+  border-radius: 10px; padding: 1.2rem; margin-bottom: 1.25rem; box-shadow: var(--shadow);
+}
+.input-row { display: flex; gap: 0.6rem; align-items: flex-end; flex-wrap: wrap; }
+.input-group { display: flex; flex-direction: column; gap: 0.28rem; }
+.input-group.g-name  { flex: 2; min-width: 120px; }
+.input-group.g-price { flex: 1; min-width: 85px; }
+.input-group.g-note  { flex: 3; min-width: 150px; }
+.input-group.g-cat   { flex: 1.5; min-width: 110px; }
+.input-group.g-date  { flex: 1.2; min-width: 120px; }
+.input-group.g-rate  { flex: 1; min-width: 80px; }
+.input-group.g-full  { flex: 4; min-width: 200px; }
+
+label.field-label { font-size: 0.66rem; letter-spacing: 0.1em; color: var(--ink-light); }
+
+input[type="text"], input[type="number"], input[type="date"], select {
+  font-family: 'Noto Serif TC', serif; font-size: 0.88rem;
+  border: 1px solid var(--border); border-radius: 6px;
+  padding: 0.48rem 0.6rem; background: var(--bg); color: var(--ink);
+  outline: none; transition: border-color 0.15s; width: 100%;
+}
+input:focus, select:focus { border-color: var(--accent); }
+
+.add-btn {
+  background: var(--accent); color: white; border: none; border-radius: 6px;
+  padding: 0.48rem 1rem; font-family: 'Noto Serif TC', serif; font-size: 0.82rem;
+  cursor: pointer; letter-spacing: 0.04em; white-space: nowrap; height: 35px;
+  transition: background 0.15s, transform 0.1s; align-self: flex-end;
+}
+.add-btn:hover { background: #b04e24; }
+.add-btn:active { transform: scale(0.97); }
+
+/* ── Section labels / Toolbar ── */
+.section-title {
+  font-size: 0.66rem; letter-spacing: 0.18em; color: var(--ink-light);
+  text-transform: uppercase; margin-bottom: 0.9rem;
+  padding-bottom: 0.45rem; border-bottom: 1px solid var(--border);
+}
+.toolbar { display: flex; justify-content: flex-end; margin-bottom: 0.7rem; gap: 0.4rem; }
+.text-btn {
+  background: none; border: none; font-family: 'Noto Serif TC', serif;
+  font-size: 0.7rem; color: var(--ink-faint); cursor: pointer;
+  letter-spacing: 0.07em; padding: 0.2rem 0.4rem; border-radius: 4px;
+  transition: color 0.15s;
+}
+.text-btn:hover { color: var(--accent); }
+.text-btn.blue:hover { color: var(--blue); }
+
+/* ── Budget bar ── */
+.budget-bar {
+  background: var(--paper); border: 1px solid var(--border); border-radius: 10px;
+  padding: 0.9rem 1.2rem; margin-bottom: 1.25rem;
+  display: flex; align-items: center; gap: 0.9rem; box-shadow: var(--shadow); flex-wrap: wrap;
+}
+.budget-label { font-size: 0.7rem; letter-spacing: 0.12em; color: var(--ink-light); white-space: nowrap; }
+.budget-input-wrap { display: flex; align-items: center; gap: 0.25rem; }
+.currency { font-size: 0.82rem; color: var(--ink-light); }
+input#budget-input { width: 90px; font-family: 'DM Mono', monospace; font-size: 0.9rem; }
+.budget-status {
+  margin-left: auto; font-family: 'DM Mono', monospace; font-size: 0.82rem;
+  padding: 0.28rem 0.7rem; border-radius: 20px;
+  background: var(--green-light); color: var(--green); transition: all 0.25s; white-space: nowrap;
+}
+.budget-status.over { background: var(--accent-light); color: var(--accent); }
+
+/* ── Total ── */
+.total-row {
+  display: flex; align-items: baseline; justify-content: space-between;
+  padding: 0.65rem 0; margin-bottom: 0.7rem;
+}
+.total-label { font-size: 0.7rem; letter-spacing: 0.12em; color: var(--ink-light); }
+.total-count { font-size: 0.7rem; color: var(--ink-faint); font-family: 'DM Mono', monospace; }
+.total-amount { font-family: 'DM Mono', monospace; font-size: 1.5rem; font-weight: 500; }
+
+/* ── Item list (shopping) ── */
+.item-list { display: flex; flex-direction: column; gap: 0.45rem; }
+.item-card {
+  background: var(--paper); border: 1px solid var(--border); border-radius: 8px;
+  padding: 0.7rem 0.9rem; display: flex; align-items: center; gap: 0.65rem;
+  box-shadow: var(--shadow); transition: all 0.2s; animation: slideIn 0.2s ease;
+}
+.item-card:hover { box-shadow: var(--shadow-hover); }
+.item-card.checked { background: var(--green-light); border-color: #b8dcc0; }
+.item-card.checked .item-name { text-decoration: line-through; color: var(--ink-light); }
+.item-card.checked .item-price { color: var(--green); }
+
+@keyframes slideIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
+
+.check-wrap { position: relative; flex-shrink: 0; }
+.check-wrap input[type="checkbox"] { opacity:0; position:absolute; width:22px; height:22px; cursor:pointer; z-index:1; }
+.check-box {
+  width: 22px; height: 22px; border: 1.5px solid var(--border); border-radius: 5px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg); transition: all 0.15s; pointer-events: none;
+}
+.check-wrap input:checked + .check-box { background: var(--green); border-color: var(--green); }
+.check-box svg { display: none; width: 13px; height: 13px; }
+.check-wrap input:checked + .check-box svg { display: block; }
+
+.item-name { flex: 1; font-size: 0.92rem; transition: all 0.2s; }
+.item-price { font-family: 'DM Mono', monospace; font-size: 0.88rem; color: var(--ink-light); white-space: nowrap; }
+.del-btn { background:none; border:none; color:var(--ink-faint); cursor:pointer; padding:2px; border-radius:4px; font-size:0.9rem; transition:color 0.15s; flex-shrink:0; }
+.del-btn:hover { color: var(--accent); }
+
+/* ── Reference page tabs (categories) ── */
+.cat-tab-bar {
+  display: flex; gap: 0; flex-wrap: wrap; margin-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.cat-tab {
+  background: none; border: none; font-family: 'Noto Serif TC', serif;
+  font-size: 0.8rem; color: var(--ink-light); padding: 0.5rem 1rem;
+  cursor: pointer; letter-spacing: 0.06em; border-bottom: 2px solid transparent;
+  transition: all 0.15s; white-space: nowrap;
+}
+.cat-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.cat-tab:hover:not(.active) { color: var(--ink); }
+
+/* ── Reference cards ── */
+.ref-list { display: flex; flex-direction: column; gap: 0.45rem; }
+.ref-card {
+  background: var(--paper); border: 1px solid var(--border); border-radius: 8px;
+  padding: 0.7rem 0.9rem; display: flex; align-items: center; gap: 0.65rem;
+  box-shadow: var(--shadow); animation: slideIn 0.2s ease; transition: box-shadow 0.2s;
+}
+.ref-card:hover { box-shadow: var(--shadow-hover); }
+.ref-info { flex: 1; }
+.ref-name { font-size: 0.92rem; }
+.ref-meta { font-size: 0.72rem; color: var(--ink-light); margin-top: 0.15rem; }
+.ref-price { font-family: 'DM Mono', monospace; font-size: 0.88rem; color: var(--ink-light); white-space: nowrap; }
+
+.use-btn {
+  background: var(--accent-light); color: var(--accent);
+  border: 1px solid #e8c4b4; border-radius: 5px;
+  padding: 0.28rem 0.65rem; font-family: 'Noto Serif TC', serif;
+  font-size: 0.7rem; cursor: pointer; letter-spacing: 0.04em; white-space: nowrap;
+  transition: background 0.15s;
+}
+.use-btn:hover { background: #efd8ce; }
+
+.edit-btn {
+  background: var(--blue-light); color: var(--blue);
+  border: 1px solid #c4d8e8; border-radius: 5px;
+  padding: 0.28rem 0.65rem; font-family: 'Noto Serif TC', serif;
+  font-size: 0.7rem; cursor: pointer; letter-spacing: 0.04em; white-space: nowrap;
+  transition: background 0.15s;
+}
+.edit-btn:hover { background: #d4e4f0; }
+
+/* ── Search ── */
+.search-wrap { margin-bottom: 0.9rem; }
+.search-wrap input {
+  width: 100%; padding-left: 2rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b6b5e' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: 0.6rem center;
+}
+
+/* ── Expense page ── */
+.rate-bar {
+  background: var(--paper); border: 1px solid var(--border); border-radius: 10px;
+  padding: 0.9rem 1.2rem; margin-bottom: 1.25rem;
+  display: flex; align-items: center; gap: 0.9rem; box-shadow: var(--shadow); flex-wrap: wrap;
+}
+.rate-label { font-size: 0.7rem; letter-spacing: 0.12em; color: var(--ink-light); white-space: nowrap; }
+input#default-rate { width: 80px; font-family: 'DM Mono', monospace; font-size: 0.9rem; }
+.rate-hint { font-size: 0.68rem; color: var(--ink-faint); }
+
+/* Month tabs (expense) */
+.month-tab-bar {
+  display: flex; gap: 0; flex-wrap: wrap; margin-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.month-tab {
+  background: none; border: none; font-family: 'DM Mono', monospace;
+  font-size: 0.78rem; color: var(--ink-light); padding: 0.5rem 0.9rem;
+  cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; white-space: nowrap;
+}
+.month-tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+.month-tab:hover:not(.active) { color: var(--ink); }
+
+/* Month summary card */
+.month-summary-list { display: flex; flex-direction: column; gap: 0.45rem; margin-bottom: 1.25rem; }
+.month-summary-card {
+  background: var(--paper); border: 1px solid var(--border); border-radius: 8px;
+  padding: 0.75rem 1rem; display: flex; align-items: center; gap: 0.75rem;
+  box-shadow: var(--shadow); cursor: pointer; transition: all 0.2s;
+}
+.month-summary-card:hover { box-shadow: var(--shadow-hover); background: var(--blue-light); }
+.month-name { flex: 1; font-size: 0.9rem; font-family: 'DM Mono', monospace; }
+.month-total-aud { font-family: 'DM Mono', monospace; font-size: 0.82rem; color: var(--ink-light); }
+.month-total-hkd { font-family: 'DM Mono', monospace; font-size: 1rem; color: var(--blue); }
+.month-arrow { color: var(--ink-faint); font-size: 0.8rem; }
+
+/* Expense detail */
+.exp-detail-header {
+  display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;
+}
+.back-btn {
+  background: none; border: none; cursor: pointer; color: var(--ink-light);
+  font-size: 0.85rem; padding: 0.2rem 0.5rem; border-radius: 5px;
+  font-family: 'Noto Serif TC', serif; transition: color 0.15s;
+}
+.back-btn:hover { color: var(--accent); }
+.exp-month-title { font-size: 0.95rem; font-weight: 500; letter-spacing: 0.06em; }
+.exp-month-total {
+  margin-left: auto; font-family: 'DM Mono', monospace; font-size: 0.85rem;
+  color: var(--blue); background: var(--blue-light); padding: 0.25rem 0.7rem; border-radius: 20px;
+}
+
+/* Day group */
+.day-group { margin-bottom: 1rem; }
+.day-label {
+  font-size: 0.66rem; letter-spacing: 0.14em; color: var(--ink-light);
+  padding: 0.3rem 0; border-bottom: 1px solid var(--border); margin-bottom: 0.45rem;
+}
+.exp-card {
+  background: var(--paper); border: 1px solid var(--border); border-radius: 8px;
+  padding: 0.65rem 0.9rem; display: flex; align-items: center; gap: 0.65rem;
+  box-shadow: var(--shadow); margin-bottom: 0.4rem; animation: slideIn 0.2s ease;
+}
+.exp-name { flex: 1; font-size: 0.9rem; }
+.exp-prices { text-align: right; }
+.exp-aud { font-family: 'DM Mono', monospace; font-size: 0.82rem; color: var(--ink-light); }
+.exp-hkd { font-family: 'DM Mono', monospace; font-size: 0.9rem; color: var(--blue); }
+.exp-rate-tag { font-size: 0.66rem; color: var(--ink-faint); }
+
+/* ── Modal ── */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(26,26,24,0.45); z-index: 500;
+  align-items: center; justify-content: center; padding: 1rem;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--paper); border-radius: 12px; padding: 1.5rem;
+  width: 100%; max-width: 420px; box-shadow: 0 8px 40px rgba(26,26,24,0.18);
+  animation: modalIn 0.2s ease;
+}
+@keyframes modalIn { from { opacity:0; transform:scale(0.96) translateY(8px); } to { opacity:1; transform:none; } }
+.modal-title { font-size: 0.9rem; font-weight: 500; letter-spacing: 0.08em; margin-bottom: 1.1rem; }
+.modal-row { display: flex; flex-direction: column; gap: 0.28rem; margin-bottom: 0.8rem; }
+.modal-row label { font-size: 0.66rem; letter-spacing: 0.1em; color: var(--ink-light); }
+.modal-actions { display: flex; gap: 0.6rem; justify-content: flex-end; margin-top: 1rem; }
+.btn-cancel {
+  background: none; border: 1px solid var(--border); border-radius: 6px;
+  padding: 0.45rem 0.9rem; font-family: 'Noto Serif TC', serif; font-size: 0.82rem;
+  cursor: pointer; color: var(--ink-light); transition: border-color 0.15s;
+}
+.btn-cancel:hover { border-color: var(--ink-light); }
+.btn-save {
+  background: var(--accent); color: white; border: none; border-radius: 6px;
+  padding: 0.45rem 1rem; font-family: 'Noto Serif TC', serif; font-size: 0.82rem;
+  cursor: pointer; transition: background 0.15s;
+}
+.btn-save:hover { background: #b04e24; }
+
+/* ── Empty state ── */
+.empty-state {
+  text-align: center; padding: 3rem 1rem;
+  color: var(--ink-faint); font-size: 0.82rem; letter-spacing: 0.08em;
+}
+
+/* ── Data page ── */
+.data-section { margin-bottom: 2rem; }
+.data-section-title {
+  font-size: 0.7rem; letter-spacing: 0.16em; color: var(--ink-light);
+  text-transform: uppercase; margin-bottom: 0.9rem;
+  padding-bottom: 0.4rem; border-bottom: 1px solid var(--border);
+}
+.data-card {
+  background: var(--paper); border: 1px solid var(--border); border-radius: 10px;
+  padding: 1.2rem; box-shadow: var(--shadow);
+}
+.data-btn {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  border: 1px solid var(--border); background: var(--bg);
+  border-radius: 7px; padding: 0.6rem 1.1rem;
+  font-family: 'Noto Serif TC', serif; font-size: 0.82rem;
+  cursor: pointer; color: var(--ink); letter-spacing: 0.04em;
+  transition: all 0.15s; margin-right: 0.6rem; margin-bottom: 0.6rem;
+}
+.data-btn:hover { border-color: var(--accent); color: var(--accent); }
+.data-btn.primary { background: var(--accent); color: white; border-color: var(--accent); }
+.data-btn.primary:hover { background: #b04e24; }
+.data-desc { font-size: 0.78rem; color: var(--ink-light); margin-bottom: 0.9rem; line-height: 1.6; }
+
+@media (max-width: 480px) {
+  .page { padding: 1rem; }
+  .input-row { flex-direction: column; }
+  .input-group { width: 100%; }
+  .add-btn { width: 100%; }
+  .tab-btn { font-size: 0.72rem; padding: 0 0.65rem; }
+}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <span class="app-title">買菜清單</span>
+  <nav class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('shopping')">今日購物</button>
+    <button class="tab-btn" onclick="switchTab('reference')">常買格價</button>
+    <button class="tab-btn" onclick="switchTab('expense')">支出記錄</button>
+    <button class="tab-btn" onclick="switchTab('data')">資料備份</button>
+  </nav>
+</header>
+
+<!-- ══ SHOPPING PAGE ══ -->
+<div id="page-shopping" class="page active">
+  <div class="input-card">
+    <div class="input-row">
+      <div class="input-group g-name">
+        <label class="field-label">商品名稱</label>
+        <input type="text" id="shop-name" placeholder="例：雞蛋" />
+      </div>
+      <div class="input-group g-price">
+        <label class="field-label">價格 $</label>
+        <input type="number" id="shop-price" placeholder="0" min="0" step="0.1" />
+      </div>
+      <button class="add-btn" onclick="addShopItem()">加入清單</button>
+    </div>
+  </div>
+
+  <div class="budget-bar">
+    <span class="budget-label">預算上限</span>
+    <div class="budget-input-wrap">
+      <span class="currency">$</span>
+      <input type="number" id="budget-input" placeholder="—" min="0" oninput="saveBudget()" />
+    </div>
+    <div id="budget-status" class="budget-status" style="display:none"></div>
+  </div>
+
+  <div class="total-row">
+    <div>
+      <div class="total-label">已勾選總計</div>
+      <div id="total-count" class="total-count"></div>
+    </div>
+    <div id="total-amount" class="total-amount">$0</div>
+  </div>
+
+  <div class="toolbar">
+    <button class="text-btn" onclick="uncheckAll()">全部取消勾選</button>
+    <button class="text-btn" onclick="clearChecked()">刪除已勾選</button>
+    <button class="text-btn" onclick="clearShopList()">清空清單</button>
+  </div>
+
+  <div id="shop-list" class="item-list"></div>
+</div>
+
+<!-- ══ REFERENCE PAGE ══ -->
+<div id="page-reference" class="page">
+  <div class="input-card">
+    <div class="input-row">
+      <div class="input-group g-name">
+        <label class="field-label">商品名稱</label>
+        <input type="text" id="ref-name" placeholder="例：雞蛋" />
+      </div>
+      <div class="input-group g-price">
+        <label class="field-label">參考價 $</label>
+        <input type="number" id="ref-price" placeholder="0" min="0" step="0.1" />
+      </div>
+      <div class="input-group g-cat">
+        <label class="field-label">分類</label>
+        <input type="text" id="ref-cat" placeholder="例：蔬菜" list="cat-list" />
+        <datalist id="cat-list"></datalist>
+      </div>
+      <div class="input-group g-note">
+        <label class="field-label">備註（超市、折扣等）</label>
+        <input type="text" id="ref-note" placeholder="例：惠康 買二送一" />
+      </div>
+      <button class="add-btn" onclick="addRefItem()">新增</button>
+    </div>
+  </div>
+
+  <div class="search-wrap">
+    <input type="text" id="ref-search" placeholder="搜尋商品…" oninput="renderRef()" />
+  </div>
+
+  <div id="cat-tab-bar" class="cat-tab-bar"></div>
+
+  <div class="toolbar">
+    <button class="text-btn" onclick="clearRefList()">清空格價表</button>
+  </div>
+
+  <div id="ref-list" class="ref-list"></div>
+</div>
+
+<!-- ══ EXPENSE PAGE ══ -->
+<div id="page-expense" class="page">
+  <div class="rate-bar">
+    <span class="rate-label">預設匯率 AUD→HKD</span>
+    <div class="budget-input-wrap">
+      <span class="currency">×</span>
+      <input type="number" id="default-rate" placeholder="5.0" min="0" step="0.01" oninput="saveDefaultRate()" />
+    </div>
+    <span class="rate-hint">（每筆可單獨覆蓋）</span>
+  </div>
+
+  <div class="input-card">
+    <div class="input-row">
+      <div class="input-group g-date">
+        <label class="field-label">日期</label>
+        <input type="date" id="exp-date" />
+      </div>
+      <div class="input-group g-full">
+        <label class="field-label">項目</label>
+        <input type="text" id="exp-name" placeholder="例：Woolworths 買菜" />
+      </div>
+      <div class="input-group g-price">
+        <label class="field-label">金額 AUD$</label>
+        <input type="number" id="exp-aud" placeholder="0" min="0" step="0.01" />
+      </div>
+      <div class="input-group g-rate">
+        <label class="field-label">匯率（選填）</label>
+        <input type="number" id="exp-rate" placeholder="用預設" min="0" step="0.01" />
+      </div>
+      <button class="add-btn" onclick="addExpItem()">記錄</button>
+    </div>
+  </div>
+
+  <!-- Month overview vs detail -->
+  <div id="exp-overview">
+    <div class="section-title">每月總覽（點入查看明細）</div>
+    <div id="month-summary-list" class="month-summary-list"></div>
+  </div>
+
+  <div id="exp-detail" style="display:none">
+    <div class="exp-detail-header">
+      <button class="back-btn" onclick="showExpOverview()">← 返回</button>
+      <span class="exp-month-title" id="detail-title"></span>
+      <span class="exp-month-total" id="detail-total"></span>
+    </div>
+    <div id="exp-day-list"></div>
+  </div>
+</div>
+
+<!-- ══ DATA PAGE ══ -->
+<div id="page-data" class="page">
+  <div class="data-section">
+    <div class="data-section-title">匯出備份</div>
+    <div class="data-card">
+      <p class="data-desc">將所有資料（購物清單、格價表、支出記錄）匯出為 JSON 檔案，儲存在手機或雲端以防遺失。</p>
+      <button class="data-btn primary" onclick="exportData()">⬇ 匯出 JSON 備份</button>
+    </div>
+  </div>
+  <div class="data-section">
+    <div class="data-section-title">匯入還原</div>
+    <div class="data-card">
+      <p class="data-desc">選擇之前匯出的 JSON 備份檔案，還原所有資料。<br>⚠️ 匯入後現有資料會被覆蓋，請確保已備份。</p>
+      <label class="data-btn" style="cursor:pointer">
+        ⬆ 選擇 JSON 檔案匯入
+        <input type="file" accept=".json" onchange="importData(event)" style="display:none" />
+      </label>
+    </div>
+  </div>
+  <div class="data-section">
+    <div class="data-section-title">危險操作</div>
+    <div class="data-card">
+      <p class="data-desc">清除瀏覽器內所有儲存的資料，此操作無法復原。</p>
+      <button class="data-btn" onclick="nukeAll()" style="color:var(--accent)">✕ 清除全部資料</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ EDIT MODAL ══ -->
+<div id="edit-modal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-title">編輯商品</div>
+    <div class="modal-row">
+      <label>商品名稱</label>
+      <input type="text" id="edit-name" />
+    </div>
+    <div class="modal-row">
+      <label>參考價 $</label>
+      <input type="number" id="edit-price" min="0" step="0.1" />
+    </div>
+    <div class="modal-row">
+      <label>分類</label>
+      <input type="text" id="edit-cat" list="cat-list" />
+    </div>
+    <div class="modal-row">
+      <label>備註</label>
+      <input type="text" id="edit-note" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">取消</button>
+      <button class="btn-save" onclick="saveEdit()">儲存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══ State ══
+let shopItems    = JSON.parse(localStorage.getItem('shopItems')    || '[]');
+let refItems     = JSON.parse(localStorage.getItem('refItems')     || '[]');
+let expItems     = JSON.parse(localStorage.getItem('expItems')     || '[]');
+let budget       = parseFloat(localStorage.getItem('budget'))      || null;
+let defaultRate  = parseFloat(localStorage.getItem('defaultRate')) || null;
+
+let currentCat   = '全部';
+let editingRefId = null;
+let currentExpMonth = null;
+
+// ══ Persist ══
+const save = {
+  shop: () => localStorage.setItem('shopItems',   JSON.stringify(shopItems)),
+  ref:  () => localStorage.setItem('refItems',    JSON.stringify(refItems)),
+  exp:  () => localStorage.setItem('expItems',    JSON.stringify(expItems)),
+  budget: () => { if (budget != null) localStorage.setItem('budget', budget); else localStorage.removeItem('budget'); },
+  rate:   () => { if (defaultRate != null) localStorage.setItem('defaultRate', defaultRate); else localStorage.removeItem('defaultRate'); },
+};
+
+// ══ Tab Switch ══
+function switchTab(tab) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + tab).classList.add('active');
+  const idx = { shopping:0, reference:1, expense:2, data:3 }[tab];
+  document.querySelectorAll('.tab-btn')[idx].classList.add('active');
+}
+
+// ══ Shopping ══
+function addShopItem() {
+  const name  = document.getElementById('shop-name').value.trim();
+  const price = parseFloat(document.getElementById('shop-price').value);
+  if (!name) { document.getElementById('shop-name').focus(); return; }
+  shopItems.unshift({ id: Date.now(), name, price: isNaN(price) ? 0 : price, checked: false });
+  save.shop(); renderShop();
+  document.getElementById('shop-name').value  = '';
+  document.getElementById('shop-price').value = '';
+  document.getElementById('shop-name').focus();
+}
+
+function toggleItem(id) {
+  const it = shopItems.find(i => i.id === id);
+  if (it) { it.checked = !it.checked; save.shop(); renderShop(); }
+}
+function deleteShopItem(id) { shopItems = shopItems.filter(i => i.id !== id); save.shop(); renderShop(); }
+function uncheckAll()  { shopItems.forEach(i => i.checked = false); save.shop(); renderShop(); }
+function clearChecked(){ shopItems = shopItems.filter(i => !i.checked); save.shop(); renderShop(); }
+function clearShopList(){ if (!shopItems.length) return; if (confirm('確定清空今日購物清單？')) { shopItems = []; save.shop(); renderShop(); } }
+
+function saveBudget() {
+  const v = parseFloat(document.getElementById('budget-input').value);
+  budget = isNaN(v) ? null : v; save.budget(); updateTotal();
+}
+
+function updateTotal() {
+  const checked = shopItems.filter(i => i.checked);
+  const total = checked.reduce((s, i) => s + i.price, 0);
+  document.getElementById('total-amount').textContent = '$' + fmtNum(total);
+  document.getElementById('total-count').textContent  = checked.length > 0 ? checked.length + ' 件已勾選' : '';
+  const el = document.getElementById('budget-status');
+  if (budget != null && budget > 0) {
+    el.style.display = '';
+    const diff = budget - total;
+    el.className = 'budget-status' + (diff < 0 ? ' over' : '');
+    el.textContent = diff >= 0 ? '還剩 $' + fmtNum(diff) : '超出 $' + fmtNum(Math.abs(diff));
+  } else { el.style.display = 'none'; }
+}
+
+function renderShop() {
+  const list = document.getElementById('shop-list');
+  if (!shopItems.length) { list.innerHTML = '<div class="empty-state">清單是空的，加入第一樣東西吧</div>'; updateTotal(); return; }
+  list.innerHTML = shopItems.map(it => `
+    <div class="item-card ${it.checked ? 'checked' : ''}">
+      <label class="check-wrap">
+        <input type="checkbox" ${it.checked ? 'checked' : ''} onchange="toggleItem(${it.id})" />
+        <div class="check-box"><svg viewBox="0 0 13 10" fill="none" stroke="white" stroke-width="2"><polyline points="1.5,5 5,8.5 11.5,1.5"/></svg></div>
+      </label>
+      <span class="item-name">${esc(it.name)}</span>
+      <span class="item-price">$${fmtNum(it.price)}</span>
+      <button class="del-btn" onclick="deleteShopItem(${it.id})">✕</button>
+    </div>`).join('');
+  updateTotal();
+}
+
+// ══ Reference ══
+function addRefItem() {
+  const name  = document.getElementById('ref-name').value.trim();
+  const price = parseFloat(document.getElementById('ref-price').value);
+  const cat   = document.getElementById('ref-cat').value.trim() || '未分類';
+  const note  = document.getElementById('ref-note').value.trim();
+  if (!name) { document.getElementById('ref-name').focus(); return; }
+  refItems.unshift({ id: Date.now(), name, price: isNaN(price) ? 0 : price, cat, note });
+  save.ref(); renderRef();
+  ['ref-name','ref-price','ref-cat','ref-note'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('ref-name').focus();
+}
+
+function deleteRefItem(id) { refItems = refItems.filter(i => i.id !== id); save.ref(); renderRef(); }
+function clearRefList() { if (!refItems.length) return; if (confirm('確定清空格價表？')) { refItems = []; save.ref(); renderRef(); } }
+
+function openEditModal(id) {
+  const it = refItems.find(i => i.id === id); if (!it) return;
+  editingRefId = id;
+  document.getElementById('edit-name').value  = it.name;
+  document.getElementById('edit-price').value = it.price;
+  document.getElementById('edit-cat').value   = it.cat || '';
+  document.getElementById('edit-note').value  = it.note || '';
+  document.getElementById('edit-modal').classList.add('open');
+  document.getElementById('edit-name').focus();
+}
+function closeModal() { document.getElementById('edit-modal').classList.remove('open'); editingRefId = null; }
+function saveEdit() {
+  if (!editingRefId) return;
+  const it = refItems.find(i => i.id === editingRefId); if (!it) return;
+  it.name  = document.getElementById('edit-name').value.trim()  || it.name;
+  it.price = parseFloat(document.getElementById('edit-price').value) || 0;
+  it.cat   = document.getElementById('edit-cat').value.trim()   || '未分類';
+  it.note  = document.getElementById('edit-note').value.trim();
+  save.ref(); renderRef(); closeModal();
+}
+
+function addToShopFromRef(id) {
+  const it = refItems.find(i => i.id === id); if (!it) return;
+  shopItems.unshift({ id: Date.now(), name: it.name, price: it.price, checked: false });
+  save.shop(); switchTab('shopping'); renderShop();
+}
+
+function renderRef() {
+  const q = (document.getElementById('ref-search').value || '').toLowerCase();
+  // Build categories
+  const cats = ['全部', ...new Set(refItems.map(i => i.cat || '未分類'))];
+  if (!cats.includes(currentCat)) currentCat = '全部';
+
+  // Update datalist
+  const dl = document.getElementById('cat-list');
+  dl.innerHTML = [...new Set(refItems.map(i => i.cat || '未分類'))].map(c => `<option value="${esc(c)}">`).join('');
+
+  // Category tabs
+  const tabBar = document.getElementById('cat-tab-bar');
+  tabBar.innerHTML = cats.map(c =>
+    `<button class="cat-tab ${c === currentCat ? 'active' : ''}" onclick="setCat('${esc(c)}')">${esc(c)}</button>`
+  ).join('');
+
+  // Filter
+  let filtered = refItems;
+  if (currentCat !== '全部') filtered = filtered.filter(i => (i.cat || '未分類') === currentCat);
+  if (q) filtered = filtered.filter(i => i.name.toLowerCase().includes(q) || (i.note||'').toLowerCase().includes(q));
+
+  const list = document.getElementById('ref-list');
+  if (!filtered.length) { list.innerHTML = '<div class="empty-state">' + (q || currentCat !== '全部' ? '找不到符合的商品' : '還沒有格價記錄') + '</div>'; return; }
+  list.innerHTML = filtered.map(it => `
+    <div class="ref-card">
+      <div class="ref-info">
+        <div class="ref-name">${esc(it.name)}</div>
+        <div class="ref-meta">${esc(it.cat || '未分類')}${it.note ? ' · ' + esc(it.note) : ''}</div>
+      </div>
+      <span class="ref-price">$${fmtNum(it.price)}</span>
+      <button class="edit-btn" onclick="openEditModal(${it.id})">編輯</button>
+      <button class="use-btn" onclick="addToShopFromRef(${it.id})">加到清單</button>
+      <button class="del-btn" onclick="deleteRefItem(${it.id})">✕</button>
+    </div>`).join('');
+}
+
+function setCat(cat) { currentCat = cat; renderRef(); }
+
+// ══ Expense ══
+function saveDefaultRate() {
+  const v = parseFloat(document.getElementById('default-rate').value);
+  defaultRate = isNaN(v) ? null : v; save.rate();
+}
+
+function addExpItem() {
+  const date = document.getElementById('exp-date').value;
+  const name = document.getElementById('exp-name').value.trim();
+  const aud  = parseFloat(document.getElementById('exp-aud').value);
+  const rateInput = parseFloat(document.getElementById('exp-rate').value);
+  if (!date || !name || isNaN(aud)) {
+    if (!date) document.getElementById('exp-date').focus();
+    else if (!name) document.getElementById('exp-name').focus();
+    else document.getElementById('exp-aud').focus();
+    return;
+  }
+  const rate = isNaN(rateInput) ? (defaultRate || 0) : rateInput;
+  expItems.unshift({ id: Date.now(), date, name, aud, rate });
+  save.exp(); renderExpOverview();
+  document.getElementById('exp-name').value = '';
+  document.getElementById('exp-aud').value  = '';
+  document.getElementById('exp-rate').value = '';
+  document.getElementById('exp-name').focus();
+}
+
+function deleteExpItem(id) { expItems = expItems.filter(i => i.id !== id); save.exp(); if (currentExpMonth) showExpDetail(currentExpMonth); else renderExpOverview(); }
+
+function getMonthKey(dateStr) { return dateStr.slice(0, 7); }
+function fmtMonthKey(k) {
+  const [y, m] = k.split('-');
+  return y + '年' + parseInt(m) + '月';
+}
+
+function renderExpOverview() {
+  document.getElementById('exp-overview').style.display = '';
+  document.getElementById('exp-detail').style.display   = 'none';
+  currentExpMonth = null;
+
+  // Group by month
+  const months = {};
+  expItems.forEach(it => {
+    const mk = getMonthKey(it.date);
+    if (!months[mk]) months[mk] = [];
+    months[mk].push(it);
+  });
+  const sortedMonths = Object.keys(months).sort().reverse();
+
+  const el = document.getElementById('month-summary-list');
+  if (!sortedMonths.length) { el.innerHTML = '<div class="empty-state">還沒有支出記錄</div>'; return; }
+  el.innerHTML = sortedMonths.map(mk => {
+    const items = months[mk];
+    const totalAud = items.reduce((s, i) => s + i.aud, 0);
+    const totalHkd = items.reduce((s, i) => s + i.aud * i.rate, 0);
+    return `<div class="month-summary-card" onclick="showExpDetail('${mk}')">
+      <span class="month-name">${fmtMonthKey(mk)}</span>
+      <div style="text-align:right">
+        <div class="month-total-aud">AUD $${fmtNum(totalAud)}</div>
+        <div class="month-total-hkd">HKD $${fmtNum(totalHkd)}</div>
+      </div>
+      <span class="month-arrow">›</span>
+    </div>`;
+  }).join('');
+}
+
+function showExpDetail(monthKey) {
+  currentExpMonth = monthKey;
+  document.getElementById('exp-overview').style.display = 'none';
+  document.getElementById('exp-detail').style.display   = '';
+  document.getElementById('detail-title').textContent   = fmtMonthKey(monthKey);
+
+  const items = expItems.filter(i => getMonthKey(i.date) === monthKey)
+                        .sort((a, b) => a.date.localeCompare(b.date));
+  const totalAud = items.reduce((s, i) => s + i.aud, 0);
+  const totalHkd = items.reduce((s, i) => s + i.aud * i.rate, 0);
+  document.getElementById('detail-total').textContent = `HKD $${fmtNum(totalHkd)}`;
+
+  // Group by day
+  const days = {};
+  items.forEach(it => {
+    if (!days[it.date]) days[it.date] = [];
+    days[it.date].push(it);
+  });
+
+  const el = document.getElementById('exp-day-list');
+  if (!Object.keys(days).length) { el.innerHTML = '<div class="empty-state">本月無記錄</div>'; return; }
+  el.innerHTML = Object.keys(days).sort().reverse().map(d => {
+    const dayItems = days[d];
+    const [y, m, dd] = d.split('-');
+    const dayLabel = parseInt(m) + '月' + parseInt(dd) + '日';
+    return `<div class="day-group">
+      <div class="day-label">${dayLabel}</div>
+      ${dayItems.map(it => `
+        <div class="exp-card">
+          <span class="exp-name">${esc(it.name)}</span>
+          <div class="exp-prices">
+            <div class="exp-aud">AUD $${fmtNum(it.aud)}</div>
+            <div class="exp-hkd">HKD $${fmtNum(it.aud * it.rate)}</div>
+            <div class="exp-rate-tag">× ${it.rate}</div>
+          </div>
+          <button class="del-btn" onclick="deleteExpItem(${it.id})" style="margin-left:0.3rem">✕</button>
+        </div>`).join('')}
+    </div>`;
+  }).join('');
+}
+
+function showExpOverview() { renderExpOverview(); }
+
+// ══ Data Backup ══
+function exportData() {
+  const payload = {
+    version: 1,
+    exported: new Date().toISOString(),
+    shopItems, refItems, expItems, budget, defaultRate
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = Object.assign(document.createElement('a'), {
+    href: url, download: '買菜清單備份_' + new Date().toISOString().slice(0,10) + '.json'
+  });
+  a.click(); URL.revokeObjectURL(url);
+}
+
+function importData(evt) {
+  const file = evt.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!confirm('確定還原備份？現有資料將被覆蓋。')) { evt.target.value = ''; return; }
+      if (Array.isArray(data.shopItems))   { shopItems   = data.shopItems;   save.shop(); }
+      if (Array.isArray(data.refItems))    { refItems    = data.refItems;    save.ref();  }
+      if (Array.isArray(data.expItems))    { expItems    = data.expItems;    save.exp();  }
+      if (data.budget != null)             { budget      = data.budget;      save.budget(); }
+      if (data.defaultRate != null)        { defaultRate = data.defaultRate; save.rate(); }
+      renderShop(); renderRef(); renderExpOverview();
+      if (budget)      document.getElementById('budget-input').value = budget;
+      if (defaultRate) document.getElementById('default-rate').value = defaultRate;
+      alert('✓ 備份還原成功！');
+    } catch { alert('讀取失敗，請確認檔案格式正確。'); }
+    evt.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function nukeAll() {
+  if (!confirm('確定清除全部資料？此操作無法復原，請確認已備份。')) return;
+  localStorage.clear();
+  shopItems = []; refItems = []; expItems = []; budget = null; defaultRate = null;
+  renderShop(); renderRef(); renderExpOverview();
+  document.getElementById('budget-input').value = '';
+  document.getElementById('default-rate').value = '';
+  alert('已清除全部資料。');
+}
+
+// ══ Keyboard shortcuts ══
+['shop-name','shop-price'].forEach(id => {
+  document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') addShopItem(); });
+});
+['ref-name','ref-price','ref-cat','ref-note'].forEach(id => {
+  document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') addRefItem(); });
+});
+['exp-date','exp-name','exp-aud','exp-rate'].forEach(id => {
+  document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') addExpItem(); });
+});
+['edit-name','edit-price','edit-cat','edit-note'].forEach(id => {
+  document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') saveEdit(); });
+});
+document.getElementById('edit-modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('edit-modal')) closeModal();
+});
+
+// ══ Utils ══
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function fmtNum(n) {
+  const r = Math.round(n * 10) / 10;
+  return r % 1 === 0 ? r.toString() : r.toFixed(1);
+}
+
+// ══ Init ══
+if (budget)      document.getElementById('budget-input').value = budget;
+if (defaultRate) document.getElementById('default-rate').value = defaultRate;
+document.getElementById('exp-date').value = new Date().toISOString().slice(0,10);
+renderShop();
+renderRef();
+renderExpOverview();
+</script>
+</body>
+</html>
